@@ -1,8 +1,10 @@
+using Microsoft.EntityFrameworkCore;
+using TestDotnetAPI.Data;
 using TestDotnetAPI.Models;
 
 namespace TestDotnetAPI.Services;
 
-public class CharacterService : ICharacterService
+public class CharacterService(AppDbContext context) : ICharacterService
 {
     private static readonly List<Character> characters = new List<Character>
     {
@@ -11,15 +13,30 @@ public class CharacterService : ICharacterService
         new Character { id = 3, name="Odin", game="God of War Ragnarok", role="villan" },
     };
     
-    public async Task<List<Character>> GetAllAsync()
+    public async Task<List<CharactersDTO>> GetAllAsync()
     {
-        return await Task.FromResult(characters);
+        return await context.Characters.Select(c => new CharactersDTO
+        {
+            id = c.id,
+            name = c.name,
+            game = c.game,
+            role = c.role
+        }).ToListAsync();
     }
 
-    public async Task<Character?> GetByIdAsync(int id)
+    public async Task<CharactersDTO?> GetByIdAsync(int id)
     {
-        var result = characters.FirstOrDefault(c => c.id == id);
-        return await Task.FromResult(result);
+        var result = await context.Characters.FindAsync(id);
+
+        if (result is null) return null;
+        
+        var dto = new CharactersDTO {
+            id = result.id,
+            name = result.name,
+            game = result.game,
+            role = result.role
+        };
+        return dto;
     }
 
     public Task<Character> AddAsync(Character character)
